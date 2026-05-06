@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  # 数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: science-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: science_quality
+    ports:
+      - "13306:3306"
+    volumes:
+      - ./science-quality-backend/sql:/docker-entrypoint-initdb.d
+      - mysql-data:/var/lib/mysql
+
+  # 后端服务
+  backend:
+    build: 
+      context: ./science-quality-backend
+      dockerfile: Dockerfile
+    container_name: science-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/science_quality?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./science-quality-platform
+      dockerfile: Dockerfile
+    container_name: science-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-data:
